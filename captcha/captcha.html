@@ -8,16 +8,65 @@
   <style type="text/css">
     html,
     body {
-      background: pink;
       margin: 0;
       padding: 0;
       font-family: sans-serif;
     }
 
     #captcha-container {
+      display: grid;
       background: white;
       width: 390px;
       height: 300px;
+      overflow: hidden;
+    }
+
+    p {
+        background-color: black;
+        grid-column: 1;
+        text-align: center;
+        margin: 0;
+        font-family: comic sans ms;
+        color: white;
+        padding: 2px;
+        text-wrap: nowrap;
+        text-shadow: 2px 2px 3px black, -1px -1px 3px black;
+    }
+
+    #objects-container img {
+        width: 80px;
+        height: 80px;
+        cursor: pointer;
+    }
+    #objects-container {
+        grid-column: 1;
+        width: fit-content;
+        display: grid;
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+        grid-gap: 15px;
+    }
+
+    #hint-container {
+        display: flex;
+        flex-direction: column;
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+    .object {
+        background: grey;
+        width: 100%;
+        height: 100%;
+    }
+    #hint-container span {
+        display: flex;
+        align-items: center;
+    }
+    #hint-container img {
+        cursor: pointer;
+        padding-left: 6px;
+        width: 32px;
+        height: 32px;
     }
 
     /* Your style here... */
@@ -27,15 +76,99 @@
 <body>
   <div id="captcha-container">
     <!-- Add your CAPTCHA here: -->
-    Hello world!
+    <p>Select what you might get</p>
 
-    <!-- We've added a sample button. Feel free to remove it: -->
-    <button id="solve">
-      Solve!
-    </button>
+    <div id="objects-container">
+        <div id="object-1" onclick="makeGuess(0)" class="object"></div>
+        <div id="object-2" onclick="makeGuess(1)"class="object"></div>
+        <div id="object-3" onclick="makeGuess(2)"class="object"></div>
+        <div id="object-4" onclick="makeGuess(3)"class="object"></div>
+        <div id="object-5" onclick="makeGuess(4)"class="object"></div>
+        <div id="object-6" onclick="makeGuess(5)"class="object"></div>
+        <div id="object-7" onclick="makeGuess(6)"class="object"></div>
+        <div id="object-8" onclick="makeGuess(7)"class="object"></div>
+        <div id="object-9" onclick="makeGuess(8)"class="object"></div>
+    </div>
+    <div id="hint-container"></div>
   </div>
 
   <script type="text/javascript">
+     const audioAssets = [
+        ['./assets/55-burgers.wav', 'burger.png'],
+        ['./assets/55-fries.wav', 'fries.png'],
+        ['./assets/55-hotdogs.wav', 'hotdog.png'],
+        ['./assets/a-bucket-of-spaghetti.wav', 'spaghetti.webp'],
+        ['./assets/a-cute-cow-boy.wav', 'cowboy.png'],
+        ['./assets/a-pizza.wav', 'pizza.png'],
+        ['./assets/a-stapler.wav', 'stapler.png'],
+        ['./assets/bread-pudding.wav', 'bread-puddin.png'],
+        ['./assets/catdog.wav', 'catdog.png'],
+        ['./assets/crispy-chicken.wav', 'chicken.jpg'],
+        ['./assets/kiss-for-your-dog.wav', 'kiss-dog.png'],
+      ];
+
+      function makeGuess(guessNumber) {
+        if (guessNumber === correctAnswer) {
+            window.top.postMessage("success", '*');
+        } else {
+            document.getElementById('captcha-container').innerHTML = '<p class="failure-state">Failed to verify humanity.</p>';
+            window.top.postMessage("failure", '*');
+        }
+      }
+
+      function shuffleArray(array) {
+        for (var i = array.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var temp = array[i];
+            array[i] = array[j];
+            array[j] = temp;
+        }
+      }
+
+      function getRand(min, max) {
+        min = Math.ceil(min);
+        max = Math.floor(max);
+        return Math.floor(Math.random() * (max - min)) + min;
+      }
+
+    let correctAnswer = getRand(0, 9);
+    let audioMap = [];
+    const initializeAudioMap = () => {
+        shuffleArray(audioAssets);
+        audioMap = audioAssets.slice(0, 9);
+        const hintElements = [];
+        const objElements = document.getElementsByClassName('object');
+        audioMap.forEach((audioMapping, index) => {
+            objElements[index].innerHTML = `<img src="./assets/${audioMapping[1]}"/>`;
+            hintElements.push(index);
+        });
+        shuffleArray(hintElements);
+        const hintContainer = document.getElementById('hint-container');
+        hintElements.forEach((trueIndex, hintIndex) => {
+            const hintAudioElement = document.createElement('span');
+            const img = document.createElement('img');
+            img.src = 'https://upload.wikimedia.org/wikipedia/commons/2/21/Speaker_Icon.svg';
+            hintAudioElement.classList.add('hint');
+            hintAudioElement.innerText = `Hint #${hintIndex + 1}`;
+            hintAudioElement.onclick = () => playAudio(trueIndex);
+            hintContainer.append(hintAudioElement);
+            hintAudioElement.appendChild(img)
+        })
+    }
+
+    function playAudio(number) {
+        if (number === correctAnswer) {
+            const maybeGonna = new Audio('./assets/maybe-gonna-give-you.wav').play();
+        } else {
+            const neverGonna = new Audio('./assets/never-gonna-give-you.wav').play();
+        }
+
+        setTimeout(() => {
+            const hint = new Audio(audioMap[number][0]).play();
+        }, 3000);
+    }
+
+    initializeAudioMap();
     (function(window, document){
       // This is how you tell the parent window that the CAPTCHA was successful.
       function captchaSuccess() {
@@ -43,8 +176,8 @@
       }
 
       // Your CAPTCHA code goes here, we've added a simple example below:
-      document.getElementById('solve')
-           .addEventListener('click', () => captchaSuccess());
+    //   document.getElementById('solve')
+    //        .addEventListener('click', () => captchaSuccess());
 
     })(window, document);
   </script>
